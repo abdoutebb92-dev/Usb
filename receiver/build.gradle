@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'dev.abdoutebb92.x6886receiver'
+    compileSdk 36
+    defaultConfig { applicationId 'dev.abdoutebb92.x6886receiver'; minSdk 29; targetSdk 35; versionCode 1; versionName '0.1.0' }
+}
