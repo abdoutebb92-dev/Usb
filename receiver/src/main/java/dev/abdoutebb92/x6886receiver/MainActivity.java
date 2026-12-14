@@ -84,9 +84,9 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         if(decoder==null)return;
         DataInputStream d=new DataInputStream(new java.io.ByteArrayInputStream(p));
         int flags=d.readInt(); long pts=d.readLong(); byte[] frame=new byte[p.length-12]; d.readFully(frame);
-        int index;
-        while(running && (index=decoder.dequeueInputBuffer(10000))<0) {}
-        if(!running)return;
+        int index=-1;
+        while(running && index<0) index=decoder.dequeueInputBuffer(10000);
+        if(!running || index<0)return;
         ByteBuffer input=decoder.getInputBuffer(index); if(input==null)return;
         input.clear(); if(frame.length>input.remaining())throw new IllegalStateException("Frame too large");
         input.put(frame); decoder.queueInputBuffer(index,0,frame.length,pts,flags & MediaCodec.BUFFER_FLAG_KEY_FRAME);
