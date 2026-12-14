@@ -9,6 +9,9 @@ import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.Display;
 import android.view.Gravity;
@@ -216,6 +219,20 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy(){stopDesktop();super.onDestroy();}
 
     private static class DesktopPresentation extends Presentation {
+        private final Handler refreshHandler = new Handler(Looper.getMainLooper());
+        private TextView heartbeat;
+        private long refreshCount = 0;
+        private final Runnable refreshFrame = new Runnable() {
+            @Override public void run() {
+                if (heartbeat == null) return;
+                // Change visible pixels periodically so SurfaceFlinger submits fresh
+                // buffers to the virtual display even when the desktop is otherwise idle.
+                heartbeat.setText("Live stream frame: " + (++refreshCount));
+                heartbeat.invalidate();
+                refreshHandler.postDelayed(this, 100);
+            }
+        };
+
         DesktopPresentation(Activity c,Display d){super(c,d);}
         @Override protected void onCreate(Bundle b){
             super.onCreate(b);
@@ -228,7 +245,16 @@ public class MainActivity extends Activity {
             welcome.setText("Virtual desktop is live\n\nH.264 stream active");
             welcome.setTextColor(Color.WHITE); welcome.setTextSize(25); welcome.setGravity(Gravity.CENTER);
             root.addView(welcome,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1));
+            heartbeat = new TextView(getContext());
+            heartbeat.setTextColor(Color.LTGRAY); heartbeat.setTextSize(13);
+            heartbeat.setGravity(Gravity.CENTER); root.addView(heartbeat);
             setContentView(root);
+            refreshHandler.post(refreshFrame);
+        }
+        @Override protected void onStop() {
+            refreshHandler.removeCallbacks(refreshFrame);
+            heartbeat = null;
+            super.onStop();
         }
     }
 }
